@@ -15,14 +15,47 @@ void main() {
       expect(engine.displayValue, '19');
     });
 
-    test('supports decimal and percent conversion', () {
+    test('applies sine in degree mode', () {
       final engine = CalculatorEngine();
 
-      engine.inputDigit('5');
+      engine.inputDigit('3');
       engine.inputDigit('0');
-      engine.applyPercent();
+      engine.applyUnary('sin');
 
-      expect(engine.displayValue, '0.5');
+      expect(double.parse(engine.displayValue), closeTo(0.5, 0.0000000001));
+    });
+
+    test('supports power operation', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('2');
+      engine.chooseOperator('^');
+      engine.inputDigit('3');
+      engine.evaluate();
+
+      expect(engine.displayValue, '8');
+    });
+
+    test('supports constants', () {
+      final engine = CalculatorEngine();
+
+      engine.inputConstant('pi');
+
+      expect(double.parse(engine.displayValue), closeTo(3.1415926536, 0.000000001));
+    });
+
+    test('shows recoverable error on invalid domain input', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('9');
+      engine.toggleSign();
+      engine.applyUnary('sqrt');
+
+      expect(engine.displayValue, 'Error');
+
+      engine.inputDigit('7');
+
+      expect(engine.displayValue, '7');
     });
 
     test('shows recoverable error on divide by zero', () {
@@ -38,15 +71,6 @@ void main() {
       engine.inputDigit('7');
 
       expect(engine.displayValue, '7');
-    });
-
-    test('toggles sign on the current value', () {
-      final engine = CalculatorEngine();
-
-      engine.inputDigit('8');
-      engine.toggleSign();
-
-      expect(engine.displayValue, '-8');
     });
   });
 }

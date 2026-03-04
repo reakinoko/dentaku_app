@@ -1,6 +1,6 @@
 # dentaku_app
 
-Flutter for Android calculator app.
+Flutter for Android scientific calculator app.
 
 ## Startup
 
