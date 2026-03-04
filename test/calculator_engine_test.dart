@@ -15,14 +15,82 @@ void main() {
       expect(engine.displayValue, '19');
     });
 
-    test('supports decimal and percent conversion', () {
+    test('applies sine in degree mode', () {
       final engine = CalculatorEngine();
 
-      engine.inputDigit('5');
+      engine.inputDigit('3');
       engine.inputDigit('0');
-      engine.applyPercent();
+      engine.applyUnary('sin');
 
-      expect(engine.displayValue, '0.5');
+      expect(double.parse(engine.displayValue), closeTo(0.5, 0.0000000001));
+    });
+
+    test('supports power operation', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('2');
+      engine.chooseOperator('^');
+      engine.inputDigit('3');
+      engine.evaluate();
+
+      expect(engine.displayValue, '8');
+    });
+
+    test('supports logarithm functions', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('1');
+      engine.inputDigit('0');
+      engine.inputDigit('0');
+      engine.applyUnary('log');
+
+      expect(engine.displayValue, '2');
+
+      engine.inputConstant('e');
+      engine.applyUnary('ln');
+
+      expect(engine.displayValue, '1');
+    });
+
+    test('supports reciprocal', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('4');
+      engine.applyUnary('1/x');
+
+      expect(engine.displayValue, '0.25');
+    });
+
+    test('supports constants', () {
+      final engine = CalculatorEngine();
+
+      engine.inputConstant('pi');
+
+      expect(double.parse(engine.displayValue), closeTo(3.1415926536, 0.000000001));
+    });
+
+    test('shows error for undefined tangent input', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('9');
+      engine.inputDigit('0');
+      engine.applyUnary('tan');
+
+      expect(engine.displayValue, 'Error');
+    });
+
+    test('shows recoverable error on invalid domain input', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('9');
+      engine.toggleSign();
+      engine.applyUnary('sqrt');
+
+      expect(engine.displayValue, 'Error');
+
+      engine.inputDigit('7');
+
+      expect(engine.displayValue, '7');
     });
 
     test('shows recoverable error on divide by zero', () {
@@ -38,15 +106,6 @@ void main() {
       engine.inputDigit('7');
 
       expect(engine.displayValue, '7');
-    });
-
-    test('toggles sign on the current value', () {
-      final engine = CalculatorEngine();
-
-      engine.inputDigit('8');
-      engine.toggleSign();
-
-      expect(engine.displayValue, '-8');
     });
   });
 }

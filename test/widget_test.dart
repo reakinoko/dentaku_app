@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('calculator performs a simple addition', (tester) async {
+  testWidgets('calculator performs a scientific operation', (tester) async {
     await tester.pumpWidget(const MyApp());
 
     Future<void> tap(String label) async {
@@ -11,15 +11,13 @@ void main() {
       await tester.pump();
     }
 
-    await tap('8');
-    await tap('+');
-    await tap('2');
-    await tap('=');
+    await tap('9');
+    await tap('sqrt');
 
     final display = tester.widget<Text>(
       find.byKey(const ValueKey('calculator_display')),
     );
 
-    expect(display.data, '10');
+    expect(display.data, '3');
   });
 }

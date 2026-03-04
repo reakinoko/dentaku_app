@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 class CalculatorEngine {
   String _displayValue = '0';
   double? _storedValue;
@@ -34,22 +36,29 @@ class CalculatorEngine {
     }
   }
 
+  void inputConstant(String constant) {
+    _resetAfterErrorIfNeeded();
+
+    switch (constant) {
+      case 'pi':
+        _displayValue = _formatValue(math.pi);
+        break;
+      case 'e':
+        _displayValue = _formatValue(math.e);
+        break;
+      default:
+        return;
+    }
+
+    _replaceDisplay = true;
+  }
+
   void clearAll() {
     _displayValue = '0';
     _storedValue = null;
     _pendingOperator = null;
     _replaceDisplay = false;
     _errorState = false;
-  }
-
-  void clearEntry() {
-    if (_errorState) {
-      clearAll();
-      return;
-    }
-
-    _displayValue = '0';
-    _replaceDisplay = false;
   }
 
   void toggleSign() {
@@ -73,6 +82,38 @@ class CalculatorEngine {
 
     final value = _currentValue() / 100;
     _displayValue = _formatValue(value);
+    _replaceDisplay = true;
+  }
+
+  void applyUnary(String function) {
+    if (_errorState) {
+      return;
+    }
+
+    final input = _currentValue();
+    final double? result = switch (function) {
+      'sin' => _applyTrig(math.sin, input),
+      'cos' => _applyTrig(math.cos, input),
+      'tan' => _applyTan(input),
+      'log' => input <= 0 ? null : math.log(input) / math.ln10,
+      'ln' => input <= 0 ? null : math.log(input),
+      'sqrt' => input < 0 ? null : math.sqrt(input),
+      'x^2' => input * input,
+      '1/x' => input == 0 ? null : 1 / input,
+      _ => null,
+    };
+
+    if (result == null) {
+      _setError();
+      return;
+    }
+
+    if (result.isNaN || !result.isFinite) {
+      _setError();
+      return;
+    }
+
+    _displayValue = _formatValue(result);
     _replaceDisplay = true;
   }
 
@@ -120,31 +161,67 @@ class CalculatorEngine {
   double _currentValue() => double.tryParse(_displayValue) ?? 0;
 
   double? _calculate(double left, double right, String operatorSymbol) {
-    switch (operatorSymbol) {
-      case '+':
-        return left + right;
-      case '-':
-        return left - right;
-      case 'x':
-        return left * right;
-      case '/':
-        if (right == 0) {
-          return null;
-        }
-        return left / right;
-      default:
-        return right;
+    final double? result = switch (operatorSymbol) {
+      '+' => left + right,
+      '-' => left - right,
+      'x' => left * right,
+      '/' => right == 0 ? null : left / right,
+      '^' => math.pow(left, right).toDouble(),
+      _ => right,
+    };
+
+    if (result == null) {
+      return null;
     }
+
+    if (result.isNaN || !result.isFinite) {
+      return null;
+    }
+
+    return result;
+  }
+
+  double _applyTrig(double Function(double) operation, double degrees) {
+    final radians = degrees * math.pi / 180;
+    return operation(radians);
+  }
+
+  double? _applyTan(double degrees) {
+    final radians = degrees * math.pi / 180;
+    final cosine = math.cos(radians);
+    if (cosine.abs() < 1e-10) {
+      return null;
+    }
+
+    return math.tan(radians);
   }
 
   String _formatValue(double value) {
-    if (value == 0) {
+    final normalized = _normalizeValue(value);
+    if (normalized == 0) {
       return '0';
     }
 
-    final formatted = value.toStringAsFixed(10);
-    final trimmed = formatted.replaceFirst(RegExp(r'\.?0+$'), '');
-    return trimmed == '-0' ? '0' : trimmed;
+    final magnitude = normalized.abs();
+    if (magnitude >= 1000000000000 || magnitude < 0.000000001) {
+      return normalized.toStringAsPrecision(10);
+    }
+
+    final formatted = normalized.toStringAsFixed(10);
+    return formatted.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  double _normalizeValue(double value) {
+    if (value.abs() < 1e-10) {
+      return 0;
+    }
+
+    final rounded = value.roundToDouble();
+    if ((value - rounded).abs() < 1e-10) {
+      return rounded;
+    }
+
+    return value;
   }
 
   void _resetAfterErrorIfNeeded() {

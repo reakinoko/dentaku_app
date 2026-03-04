@@ -34,27 +34,49 @@ class CalculatorPage extends StatefulWidget {
 class _CalculatorPageState extends State<CalculatorPage> {
   final CalculatorEngine _engine = CalculatorEngine();
 
-  static const List<_CalculatorButtonData> _buttons = [
-    _CalculatorButtonData('AC', _ButtonRole.function),
-    _CalculatorButtonData('+/-', _ButtonRole.function),
-    _CalculatorButtonData('%', _ButtonRole.function),
-    _CalculatorButtonData('/', _ButtonRole.operator),
-    _CalculatorButtonData('7', _ButtonRole.digit),
-    _CalculatorButtonData('8', _ButtonRole.digit),
-    _CalculatorButtonData('9', _ButtonRole.digit),
-    _CalculatorButtonData('x', _ButtonRole.operator),
-    _CalculatorButtonData('4', _ButtonRole.digit),
-    _CalculatorButtonData('5', _ButtonRole.digit),
-    _CalculatorButtonData('6', _ButtonRole.digit),
-    _CalculatorButtonData('-', _ButtonRole.operator),
-    _CalculatorButtonData('1', _ButtonRole.digit),
-    _CalculatorButtonData('2', _ButtonRole.digit),
-    _CalculatorButtonData('3', _ButtonRole.digit),
-    _CalculatorButtonData('+', _ButtonRole.operator),
-    _CalculatorButtonData('C', _ButtonRole.function),
-    _CalculatorButtonData('0', _ButtonRole.digit),
-    _CalculatorButtonData('.', _ButtonRole.digit),
-    _CalculatorButtonData('=', _ButtonRole.primary),
+  static const List<List<_CalculatorButtonData>> _buttonRows = [
+    [
+      _CalculatorButtonData('AC', _ButtonRole.function),
+      _CalculatorButtonData('+/-', _ButtonRole.function),
+      _CalculatorButtonData('%', _ButtonRole.function),
+      _CalculatorButtonData('pi', _ButtonRole.science),
+      _CalculatorButtonData('e', _ButtonRole.science),
+    ],
+    [
+      _CalculatorButtonData('sin', _ButtonRole.science),
+      _CalculatorButtonData('cos', _ButtonRole.science),
+      _CalculatorButtonData('tan', _ButtonRole.science),
+      _CalculatorButtonData('log', _ButtonRole.science),
+      _CalculatorButtonData('ln', _ButtonRole.science),
+    ],
+    [
+      _CalculatorButtonData('sqrt', _ButtonRole.science),
+      _CalculatorButtonData('x^2', _ButtonRole.science),
+      _CalculatorButtonData('1/x', _ButtonRole.science),
+      _CalculatorButtonData('x^y', _ButtonRole.operator),
+      _CalculatorButtonData('/', _ButtonRole.operator),
+    ],
+    [
+      _CalculatorButtonData('7', _ButtonRole.digit),
+      _CalculatorButtonData('8', _ButtonRole.digit),
+      _CalculatorButtonData('9', _ButtonRole.digit),
+      _CalculatorButtonData('x', _ButtonRole.operator),
+      _CalculatorButtonData('-', _ButtonRole.operator),
+    ],
+    [
+      _CalculatorButtonData('4', _ButtonRole.digit),
+      _CalculatorButtonData('5', _ButtonRole.digit),
+      _CalculatorButtonData('6', _ButtonRole.digit),
+      _CalculatorButtonData('+', _ButtonRole.operator),
+      _CalculatorButtonData('=', _ButtonRole.primary),
+    ],
+    [
+      _CalculatorButtonData('1', _ButtonRole.digit),
+      _CalculatorButtonData('2', _ButtonRole.digit),
+      _CalculatorButtonData('3', _ButtonRole.digit),
+      _CalculatorButtonData('0', _ButtonRole.digit),
+      _CalculatorButtonData('.', _ButtonRole.digit),
+    ],
   ];
 
   void _handleButtonPress(String label) {
@@ -71,20 +93,34 @@ class _CalculatorPageState extends State<CalculatorPage> {
         case 'AC':
           _engine.clearAll();
           break;
-        case 'C':
-          _engine.clearEntry();
-          break;
         case '+/-':
           _engine.toggleSign();
           break;
         case '%':
           _engine.applyPercent();
           break;
+        case 'pi':
+        case 'e':
+          _engine.inputConstant(label);
+          break;
+        case 'sin':
+        case 'cos':
+        case 'tan':
+        case 'log':
+        case 'ln':
+        case 'sqrt':
+        case 'x^2':
+        case '1/x':
+          _engine.applyUnary(label);
+          break;
         case '+':
         case '-':
         case 'x':
         case '/':
           _engine.chooseOperator(label);
+          break;
+        case 'x^y':
+          _engine.chooseOperator('^');
           break;
         case '=':
           _engine.evaluate();
@@ -107,43 +143,44 @@ class _CalculatorPageState extends State<CalculatorPage> {
         child: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
+              constraints: const BoxConstraints(maxWidth: 640),
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   children: [
-                    const SizedBox(height: 12),
                     _CalculatorDisplay(engine: _engine),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          const spacing = 12.0;
-                          final buttonWidth =
-                              (constraints.maxWidth - (spacing * 3)) / 4;
-                          final buttonHeight =
-                              (constraints.maxHeight - (spacing * 4)) / 5;
-                          final childAspectRatio = buttonWidth / buttonHeight;
-
-                          return GridView.builder(
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: _buttons.length,
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 4,
-                              crossAxisSpacing: spacing,
-                              mainAxisSpacing: spacing,
-                              childAspectRatio: childAspectRatio,
+                      child: Column(
+                        children: [
+                          for (var rowIndex = 0;
+                              rowIndex < _buttonRows.length;
+                              rowIndex++) ...[
+                            if (rowIndex > 0) const SizedBox(height: 12),
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  for (var buttonIndex = 0;
+                                      buttonIndex <
+                                          _buttonRows[rowIndex].length;
+                                      buttonIndex++) ...[
+                                    if (buttonIndex > 0)
+                                      const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _CalculatorButton(
+                                        data: _buttonRows[rowIndex][buttonIndex],
+                                        onPressed: () => _handleButtonPress(
+                                          _buttonRows[rowIndex][buttonIndex]
+                                              .label,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-                            itemBuilder: (context, index) {
-                              final button = _buttons[index];
-                              return _CalculatorButton(
-                                data: button,
-                                onPressed: () => _handleButtonPress(button.label),
-                              );
-                            },
-                          );
-                        },
+                          ],
+                        ],
                       ),
                     ),
                   ],
@@ -164,13 +201,18 @@ class _CalculatorDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hintText = engine.pendingOperator == null
-        ? '四則演算ができます'
-        : '演算待ち: ${engine.pendingOperator}';
+    final pendingLabel = switch (engine.pendingOperator) {
+      '^' => 'x^y',
+      final op => op,
+    };
+
+    final statusText = pendingLabel == null
+        ? 'DEG fixed'
+        : 'DEG fixed  |  pending: $pendingLabel';
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
       decoration: BoxDecoration(
         color: const Color(0xFF1E2433),
         borderRadius: BorderRadius.circular(28),
@@ -185,21 +227,41 @@ class _CalculatorDisplay extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(
-            '電卓アプリ',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: const Color(0xFFF4C18A),
-                  fontWeight: FontWeight.w600,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '電卓アプリ',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: const Color(0xFFF4C18A),
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2C3448),
+                  borderRadius: BorderRadius.circular(999),
                 ),
+                child: Text(
+                  'Scientific',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: const Color(0xFFD7DEE9),
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
-            hintText,
+            statusText,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: const Color(0xFFD7DEE9),
                 ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerRight,
             child: FittedBox(
@@ -236,6 +298,7 @@ class _CalculatorButton extends StatelessWidget {
     final (backgroundColor, foregroundColor) = switch (data.role) {
       _ButtonRole.digit => (Colors.white, const Color(0xFF1E2433)),
       _ButtonRole.function => (const Color(0xFFF2E4D5), const Color(0xFF6C4A2C)),
+      _ButtonRole.science => (const Color(0xFFDCE6F7), const Color(0xFF23406A)),
       _ButtonRole.operator => (const Color(0xFFE07A2D), Colors.white),
       _ButtonRole.primary => (const Color(0xFFB6541A), Colors.white),
     };
@@ -246,14 +309,20 @@ class _CalculatorButton extends StatelessWidget {
         backgroundColor: backgroundColor,
         foregroundColor: foregroundColor,
         padding: EdgeInsets.zero,
-        textStyle: Theme.of(context).textTheme.headlineSmall?.copyWith(
+        textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
             ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
         ),
       ),
-      child: Text(data.label),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(data.label),
+        ),
+      ),
     );
   }
 }
@@ -268,6 +337,7 @@ class _CalculatorButtonData {
 enum _ButtonRole {
   digit,
   function,
+  science,
   operator,
   primary,
 }
