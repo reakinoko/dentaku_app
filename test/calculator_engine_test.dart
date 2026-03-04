@@ -36,12 +36,47 @@ void main() {
       expect(engine.displayValue, '8');
     });
 
+    test('supports logarithm functions', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('1');
+      engine.inputDigit('0');
+      engine.inputDigit('0');
+      engine.applyUnary('log');
+
+      expect(engine.displayValue, '2');
+
+      engine.inputConstant('e');
+      engine.applyUnary('ln');
+
+      expect(engine.displayValue, '1');
+    });
+
+    test('supports reciprocal', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('4');
+      engine.applyUnary('1/x');
+
+      expect(engine.displayValue, '0.25');
+    });
+
     test('supports constants', () {
       final engine = CalculatorEngine();
 
       engine.inputConstant('pi');
 
       expect(double.parse(engine.displayValue), closeTo(3.1415926536, 0.000000001));
+    });
+
+    test('shows error for undefined tangent input', () {
+      final engine = CalculatorEngine();
+
+      engine.inputDigit('9');
+      engine.inputDigit('0');
+      engine.applyUnary('tan');
+
+      expect(engine.displayValue, 'Error');
     });
 
     test('shows recoverable error on invalid domain input', () {
