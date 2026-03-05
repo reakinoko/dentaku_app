@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 class CalculatorEngine {
+  static const Set<String> _supportedOperators = {'+', '-', 'x', '/', '^'};
+
   String _displayValue = '0';
   double? _storedValue;
   String? _pendingOperator;
@@ -10,6 +12,11 @@ class CalculatorEngine {
   String get displayValue => _displayValue;
   bool get isError => _errorState;
   String? get pendingOperator => _pendingOperator;
+  bool get shouldShowAllClear =>
+      _displayValue == '0' &&
+      _storedValue == null &&
+      _pendingOperator == null &&
+      !_errorState;
 
   void inputDigit(String digit) {
     _resetAfterErrorIfNeeded();
@@ -61,6 +68,16 @@ class CalculatorEngine {
     _errorState = false;
   }
 
+  void clearEntry() {
+    if (_errorState) {
+      clearAll();
+      return;
+    }
+
+    _displayValue = '0';
+    _replaceDisplay = false;
+  }
+
   void toggleSign() {
     if (_errorState) {
       return;
@@ -80,7 +97,14 @@ class CalculatorEngine {
       return;
     }
 
-    final value = _currentValue() / 100;
+    final currentValue = _currentValue();
+    final value = switch (_pendingOperator) {
+      '+' || '-' when _storedValue != null => _storedValue! * currentValue / 100,
+      'x' || '/' || '^' => currentValue / 100,
+      null => currentValue / 100,
+      _ => currentValue / 100,
+    };
+
     _displayValue = _formatValue(value);
     _replaceDisplay = true;
   }
@@ -119,6 +143,11 @@ class CalculatorEngine {
 
   void chooseOperator(String operatorSymbol) {
     if (_errorState) {
+      return;
+    }
+
+    if (!_supportedOperators.contains(operatorSymbol)) {
+      _setError();
       return;
     }
 
@@ -167,7 +196,7 @@ class CalculatorEngine {
       'x' => left * right,
       '/' => right == 0 ? null : left / right,
       '^' => math.pow(left, right).toDouble(),
-      _ => right,
+      _ => null,
     };
 
     if (result == null) {
